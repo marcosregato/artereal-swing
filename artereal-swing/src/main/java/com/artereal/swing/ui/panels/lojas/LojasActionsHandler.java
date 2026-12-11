@@ -1,7 +1,9 @@
 package com.artereal.swing.ui.panels.lojas;
 
 import com.artereal.swing.application.loja.LojaServiceFacade;
+import com.artereal.swing.application.loja.LojaResponse;
 import com.artereal.swing.domain.loja.Loja;
+import com.artereal.swing.domain.loja.valueobjects.Cnpj;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -51,19 +53,25 @@ public class LojasActionsHandler {
      */
     public void salvarLoja() {
         try {
-            Loja loja = criarLojaDoFormulario();
-            
-            if (loja.getId() == null) {
-                // Nova loja
-                lojaDAO.save(loja);
+            String nome = formPanel.getNomeField().getText().trim();
+            String cnpj = formPanel.getNumeroField().getText().trim();
+            String endereco = formPanel.getEnderecoField().getText().trim();
+            String cidade = formPanel.getCidadeField().getText().trim();
+            String estado = formPanel.getEstadoField().getText().trim();
+
+            LojaResponse response;
+            if (lojaAtual == null) {
+                response = lojaServiceFacade.criar(nome, cnpj, endereco, cidade, estado);
                 showSuccessMessage("Loja cadastrada com sucesso!");
-                logger.info("Nova loja cadastrada: {}", loja.getNome());
+                logger.info("Nova loja cadastrada: {}", nome);
             } else {
-                // Atualização
-                lojaDAO.save(loja);
+                response = lojaServiceFacade.atualizar(
+                    lojaAtual.getId(), nome, cnpj, endereco, cidade, estado);
                 showSuccessMessage("Loja atualizada com sucesso!");
-                logger.info("Loja atualizada: {}", loja.getNome());
+                logger.info("Loja atualizada: {}", nome);
             }
+
+            lojaAtual = lojaServiceFacade.buscarPorId(response.id()).orElse(null);
             
             limparFormulario();
             tablePanel.refreshData();
@@ -89,7 +97,7 @@ public class LojasActionsHandler {
             String nome = selectedLoja.getNome();
             
             if (showConfirmation("Deseja realmente excluir a loja \"" + nome + "\"?")) {
-                lojaDAO.delete(selectedLoja.getId());
+                lojaServiceFacade.deletar(selectedLoja.getId());
                 showSuccessMessage("Loja excluída com sucesso!");
                 logger.info("Loja excluída: {}", nome);
                 
@@ -136,34 +144,6 @@ public class LojasActionsHandler {
     }
     
     /**
-     * Cria objeto Loja a partir do formulário
-     */
-    private Loja criarLojaDoFormulario() {
-        Loja loja = new Loja();
-        
-        if (lojaAtual != null) {
-            loja.setId(lojaAtual.getId());
-        }
-        
-        loja.setNome(formPanel.getNomeField().getText().trim());
-        loja.setNumero(formPanel.getNumeroField().getText().trim());
-        loja.setEndereco(formPanel.getEnderecoField().getText().trim());
-        loja.setBairro(formPanel.getBairroField().getText().trim());
-        loja.setCidade(formPanel.getCidadeField().getText().trim());
-        loja.setEstado(formPanel.getEstadoField().getText().trim());
-        loja.setCep(formPanel.getCepField().getText().trim());
-        loja.setTelefone(formPanel.getTelefoneField().getText().trim());
-        loja.setEmail(formPanel.getEmailField().getText().trim());
-        loja.setDataFundacao(formPanel.getDataFundacaoField().getText().trim());
-        loja.setPresidente(formPanel.getPresidenteField().getText().trim());
-        loja.setSecretario(formPanel.getSecretarioField().getText().trim());
-        loja.setTesoureiro(formPanel.getTesoureiroField().getText().trim());
-        loja.setObservacoes(formPanel.getObservacoesArea().getText().trim());
-        
-        return loja;
-    }
-    
-    /**
      * Carrega dados da loja para o formulário
      */
     private void carregarLojaParaFormulario(Loja loja) {
@@ -175,19 +155,19 @@ public class LojasActionsHandler {
         lojaAtual = loja;
         
         formPanel.getNomeField().setText(loja.getNome() != null ? loja.getNome() : "");
-        formPanel.getNumeroField().setText(loja.getNumero() != null ? loja.getNumero() : "");
-        formPanel.getEnderecoField().setText(loja.getEndereco() != null ? loja.getEndereco() : "");
-        formPanel.getBairroField().setText(loja.getBairro() != null ? loja.getBairro() : "");
+        formPanel.getNumeroField().setText(loja.getCnpjFormatado());
+        formPanel.getEnderecoField().setText(loja.getEndereco().rua());
+        formPanel.getBairroField().setText(loja.getEndereco().bairro() != null ? loja.getEndereco().bairro() : "");
         formPanel.getCidadeField().setText(loja.getCidade() != null ? loja.getCidade() : "");
         formPanel.getEstadoField().setText(loja.getEstado() != null ? loja.getEstado() : "");
-        formPanel.getCepField().setText(loja.getCep() != null ? loja.getCep() : "");
-        formPanel.getTelefoneField().setText(loja.getTelefone() != null ? loja.getTelefone() : "");
-        formPanel.getEmailField().setText(loja.getEmail() != null ? loja.getEmail() : "");
-        formPanel.getDataFundacaoField().setText(loja.getDataFundacao() != null ? loja.getDataFundacao() : "");
-        formPanel.getPresidenteField().setText(loja.getPresidente() != null ? loja.getPresidente() : "");
-        formPanel.getSecretarioField().setText(loja.getSecretario() != null ? loja.getSecretario() : "");
-        formPanel.getTesoureiroField().setText(loja.getTesoureiro() != null ? loja.getTesoureiro() : "");
-        formPanel.getObservacoesArea().setText(loja.getObservacoes() != null ? loja.getObservacoes() : "");
+        formPanel.getCepField().setText(loja.getEndereco().cep());
+        formPanel.getTelefoneField().setText("");
+        formPanel.getEmailField().setText("");
+        formPanel.getDataFundacaoField().setText("");
+        formPanel.getPresidenteField().setText("");
+        formPanel.getSecretarioField().setText("");
+        formPanel.getTesoureiroField().setText("");
+        formPanel.getObservacoesArea().setText("");
         
         logger.debug("Loja carregada no formulário: {}", loja.getNome());
     }
@@ -201,6 +181,13 @@ public class LojasActionsHandler {
         if (nome.isEmpty()) {
             showWarningMessage("O campo Nome é obrigatório.");
             formPanel.getNomeField().requestFocus();
+            return false;
+        }
+
+        String cnpj = formPanel.getNumeroField().getText().trim();
+        if (!Cnpj.isValid(cnpj)) {
+            showWarningMessage("O campo CNPJ deve conter 14 dígitos.");
+            formPanel.getNumeroField().requestFocus();
             return false;
         }
         
@@ -217,13 +204,11 @@ public class LojasActionsHandler {
         }
         
         // Comparar dados atuais com dados do formulário
-        Loja lojaForm = criarLojaDoFormulario();
-        
-        return !lojaForm.getNome().equals(lojaAtual.getNome()) ||
-               !lojaForm.getNumero().equals(lojaAtual.getNumero()) ||
-               !lojaForm.getEndereco().equals(lojaAtual.getEndereco()) ||
-               !lojaForm.getCidade().equals(lojaAtual.getCidade()) ||
-               !lojaForm.getTelefone().equals(lojaAtual.getTelefone());
+        return !formPanel.getNomeField().getText().trim().equals(lojaAtual.getNome()) ||
+               !formPanel.getNumeroField().getText().trim().equals(lojaAtual.getCnpj().valor()) ||
+               !formPanel.getEnderecoField().getText().trim().equals(lojaAtual.getEndereco().rua()) ||
+               !formPanel.getCidadeField().getText().trim().equals(lojaAtual.getCidade()) ||
+               !formPanel.getEstadoField().getText().trim().equals(lojaAtual.getEstado());
     }
     
     /**
@@ -260,19 +245,12 @@ public class LojasActionsHandler {
      */
     public String obterEstatisticas() {
         try {
-            List<Loja> lojas = lojaDAO.findAll();
-            int total = lojas.size();
-            
-            long comTelefone = lojas.stream()
-                .filter(l -> l.getTelefone() != null && !l.getTelefone().trim().isEmpty())
+            List<LojaResponse> lojas = lojaServiceFacade.listarTodas();
+            long ativas = lojas.stream()
+                .filter(LojaResponse::isAtiva)
                 .count();
-            
-            long comEmail = lojas.stream()
-                .filter(l -> l.getEmail() != null && !l.getEmail().trim().isEmpty())
-                .count();
-            
-            return String.format("Total: %d | Com Telefone: %d | Com E-mail: %d", 
-                               total, comTelefone, comEmail);
+
+            return String.format("Total: %d | Ativas: %d", lojas.size(), ativas);
             
         } catch (Exception e) {
             logger.error("Erro ao obter estatísticas", e);

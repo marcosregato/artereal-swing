@@ -286,7 +286,7 @@ public class LojasFormPanel extends JPanel {
         
         // Linha 2: Número e Data Fundação
         gbc.gridx = 0; gbc.gridy = 1; gbc.weightx = 0.5;
-        grid.add(createModernFieldPanel("🏢 Número:", numeroField), gbc);
+        grid.add(createModernFieldPanel("🏢 CNPJ:", numeroField), gbc);
         
         gbc.gridx = 1; gbc.weightx = 0.5;
         grid.add(createModernFieldPanel("📅 Data Fundação:", dataFundacaoField), gbc);
